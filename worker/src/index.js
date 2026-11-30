@@ -285,19 +285,25 @@ function buildRouters(menus) {
     if (parent) parent.children.push(node)
     else roots.push(node)
   }
-  const clean = (nodes) => {
+  const clean = (nodes, isRoot = true) => {
     nodes.sort((a, b) => a._order - b._order)
     return nodes.map((n) => {
       const c = { ...n }
+      // Vue Router 4 要求顶级路由 path 以 / 开头，否则 addRoute 抛
+      // "Invalid path"，登录后卡在 "登录中..."。子路由保持相对路径。
+      if (isRoot && c.path && !c.path.startsWith('/')) {
+        c.path = '/' + c.path
+        c._path = c.path
+      }
       delete c._pid
       delete c._order
       if (!c.children.length) delete c.children
-      else c.children = clean(c.children)
+      else c.children = clean(c.children, false)
       // 单子路由且无 component 时，若依会用父级 component（这里简化保留）
       return c
     })
   }
-  return clean(roots)
+  return clean(roots, true)
 }
 
 // ============ 系统管理路由 ============
