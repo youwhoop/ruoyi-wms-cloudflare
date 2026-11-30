@@ -1,0 +1,4 @@
+# 静态托管代理 Worker：把 wms.sszs.vip 代理到 ruoyi-wms.pages.dev
+name = "wms-static-proxy"
+main = "src/index.js"
+compatibility_date = "2025-01-01"

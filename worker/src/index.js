@@ -6,6 +6,7 @@
 import { ok, fail, unauthorized, json, page, pageParams } from './response.js'
 import { sha256Hex, signToken, verifyToken, authFromRequest } from './auth.js'
 import { all, one, run, count, listQuery, likeClause } from './db.js'
+import { handleExtended, logLogin, logOper } from './extended.js'
 
 // ============ 路由表配置 ============
 // 每个实体定义：表名、可搜索字段、默认排序、是否分页
@@ -138,15 +139,26 @@ export default {
     if (p === '/login' && method === 'POST') {
       const body = await readBody(request)
       const username = (body.username || '').trim()
+      const ip = request.headers.get('CF-Connecting-IP') || ''
       const hash = await sha256Hex(body.password || '')
       const user = await one(env.DB, 'SELECT * FROM `sys_user` WHERE `user_name`=? AND `del_flag`="0"', [username])
-      if (!user) return fail('用户名或密码错误', 500)
-      if (user.password !== hash) return fail('用户名或密码错误', 500)
-      if (user.status === '1') return fail('账号已停用', 500)
+      if (!user) {
+        await logLogin(env, username, ip, '1', '用户名或密码错误')
+        return fail('用户名或密码错误', 500)
+      }
+      if (user.password !== hash) {
+        await logLogin(env, username, ip, '1', '用户名或密码错误')
+        return fail('用户名或密码错误', 500)
+      }
+      if (user.status === '1') {
+        await logLogin(env, username, ip, '1', '账号已停用')
+        return fail('账号已停用', 500)
+      }
       // 更新登录信息
       await run(env.DB, 'UPDATE `sys_user` SET `login_ip`=?, `login_date`=? WHERE `user_id`=?', [
-        request.headers.get('CF-Connecting-IP') || '', nowStr(), user.user_id,
+        ip, nowStr(), user.user_id,
       ])
+      await logLogin(env, username, ip, '0', '登录成功')
       const token = await signToken({ userId: user.user_id, userName: user.user_name }, env.JWT_SECRET)
       return ok({ token })
     }
@@ -225,6 +237,16 @@ export default {
       // ============ WMS 业务动作（入库/出库/移库/盘点） ============
       const actionResult = await handleActions(p, method, request, env)
       if (actionResult) return actionResult
+
+      // ============ 扩展接口：系统管理写操作 / 监控 / OSS / 代码生成 / 注册 ============
+      const extResult = await handleExtended(p, method, url, request, env, claims)
+      if (extResult) {
+        // 写操作埋点操作日志
+        if (['POST', 'PUT', 'DELETE'].includes(method)) {
+          await logOper(env, claims, method, p, request, p.split('/').slice(-2).join('/'))
+        }
+        return extResult
+      }
 
       return fail('接口不存在: ' + p, 404)
     } catch (e) {
