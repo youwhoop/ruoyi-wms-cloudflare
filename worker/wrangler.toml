@@ -1,0 +1,14 @@
+# 若依 WMS Workers 后端（免费方案）
+name = "ruoyi-wms-api"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# JWT 签名密钥（部署时生成的强随机值；生产环境建议改用 wrangler secret put 覆盖）
+[vars]
+JWT_SECRET = "REPLACE_ME_RUN_wrangler_secret_put_JWT_SECRET"
+
+# D1 数据库绑定（免费层：10 万行写入/天，5GB 存储）
+[[d1_databases]]
+binding = "DB"
+database_name = "ruoyi-wms"
+database_id = "96cba575-9c4c-4320-912c-0c4269226e0a"

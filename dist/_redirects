@@ -1,0 +1,4 @@
+# Cloudflare Pages 路由规则
+# API 路径 /prod-api/* 由 functions/prod-api/[[path]].js 接管（Functions 优先级高于 _redirects）。
+# SPA 前端路由回退：history 模式下刷新子页面返回 index.html。
+/*  /index.html  200

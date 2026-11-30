@@ -1,0 +1,45 @@
+# 本地一键启动若依 WMS 全套（后端 + MySQL + Redis）
+# 用法：
+#   1) 初始化数据库：把 script/sql/wms.sql 导入 mysql
+#   2) docker compose up -d
+# 云部署（Northflank 等）请见 DEPLOY.md，不用本文件。
+services:
+  wms-backend:
+    build: .
+    container_name: wms-backend
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: "jdbc:mysql://wms-mysql:3306/ry-vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=GMT%2B8&autoReconnect=true&rewriteBatchedStatements=true"
+      DB_USER: root
+      DB_PASSWORD: root123456
+      REDIS_HOST: wms-redis
+      REDIS_PORT: "6379"
+      REDIS_ADDRESS: "redis://wms-redis:6379"
+      TZ: Asia/Shanghai
+    depends_on:
+      - wms-mysql
+      - wms-redis
+
+  wms-mysql:
+    image: mysql:8.0
+    container_name: wms-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123456
+      MYSQL_DATABASE: ry-vue
+      TZ: Asia/Shanghai
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./script/sql/wms.sql:/docker-entrypoint-initdb.d/wms.sql:ro
+
+  wms-redis:
+    image: redis:7-alpine
+    container_name: wms-redis
+    volumes:
+      - redis-data:/data
+
+volumes:
+  mysql-data:
+  redis-data:

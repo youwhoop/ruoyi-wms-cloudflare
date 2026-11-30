@@ -1,0 +1,2 @@
+# 本地 wrangler pages dev 调试用的后端地址（复制为 .dev.vars 后填写）
+BACKEND_URL=http://localhost:8080

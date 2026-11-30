@@ -1,0 +1,11 @@
+# 本地缓存与密钥文件（不提交）
+node_modules/
+.dev.vars
+*.log
+.wrangler/
+__pycache__/
+*.pyc
+
+# 大文件：原版 Java 可执行 jar（110MB，超 GitHub 单文件限制）
+# 完整 jar 可通过 build.sh 或 fork 的 wms-ruoyi 仓库重新构建
+backend/*.jar
