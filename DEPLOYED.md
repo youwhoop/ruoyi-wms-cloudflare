@@ -64,6 +64,16 @@ Cloudflare Pages 自定义域名 API **拒绝 `.vip` 后缀**（错误 8000015 `
 **自定义域名 wms.sszs.vip**：
 - ✅ 首页 200、登录 API 返回 token、SPA 刷新 200、仓库列表接口正常
 
+## 排障记录：登录卡在"登录中..."
+
+**现象**：输入账号密码点登录后，页面停在"登录中..."不跳转；接口直连测试却都 200。
+
+**根因**：后端 `getRouters` 直接把数据库里的菜单 `path` 当顶级路由返回（如 `inventory`、`basic`，无前导 `/`）。前端是 Vue Router 4，顶级路由必须以 `/` 开头，否则 `router.addRoute` 抛 `Invalid path "inventory"`，动态路由注册中断，导航守卫不 `next()` → 一直卡在登录中。用浏览器控制台捕获到 `[pageerror] Invalid path "inventory"` 才定位到。
+
+**修复**：`worker/src/index.js` 的 `buildRouters()` 在构建顶层节点时自动补前导 `/`（子路由保持相对路径），已重新部署 `ruoyi-wms-api`。
+
+**验证**：浏览器实测 `admin/admin123` 登录成功跳转到 `/index`，侧边栏菜单与首页仪表盘数据正常渲染，控制台无报错。
+
 ## 上线后待办（重要）
 
 1. **修改默认密码**：`admin / admin123` 是公开默认值，务必尽快更换。
